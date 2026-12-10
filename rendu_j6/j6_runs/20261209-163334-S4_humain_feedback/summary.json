@@ -1,0 +1,58 @@
+{
+  "run": "20261209-163334-S4_humain_feedback",
+  "config": {
+    "name": "S4-humain-feedback",
+    "targets": [
+      "SUPERVISOR_SYSTEM",
+      "WRITER_SYSTEM"
+    ],
+    "scorer": "équilibré",
+    "feedback_blocks": [
+      "scores",
+      "faits manquants",
+      "sources manquantes",
+      "citations rejetées"
+    ],
+    "feedback_instruction": "",
+    "human_feedback": "au début puis auto",
+    "human_feedback_steps": 1,
+    "human_feedback_threshold": 0.5,
+    "human_selection": "jamais",
+    "selection_top_k": 3,
+    "auto_accept": "si meilleur sur val",
+    "train_qids": [
+      "q1",
+      "q2",
+      "q3",
+      "q4"
+    ],
+    "val_qids": [
+      "q5",
+      "q7",
+      "q9"
+    ],
+    "steps": 3,
+    "memory_size": 0,
+    "optimizer_llm": "Qwen local",
+    "optimizer_max_tokens": 4096,
+    "measure_test": false
+  },
+  "départ": {
+    "candidat": "8293f7e0a545",
+    "val": 0.5648148148148148
+  },
+  "final": {
+    "candidat": "8293f7e0a545",
+    "pas": 0,
+    "val": 0.5648148148148148,
+    "val_par_question": {
+      "q5": 0.444,
+      "q7": 0.583,
+      "q9": 0.667
+    },
+    "cibles_modifiées": []
+  },
+  "gain_val": 0.0,
+  "pas_effectués": 3,
+  "interventions_humaines": 1
+}

@@ -1,5 +1,7 @@
 # %% [markdown 1] # Mini-projet RAG agentique · J5 Promptfoo · J6 Optimisation
 
+# %% [markdown 2] # Partie 1 · Mini-projet : une équipe d'agents de veille scientifique
+
 # %% [markdown 3] # Mini-projet : une équipe d'agents de veille scientifique
 
 # %% [markdown 4] ## 0. Installation et données
@@ -1358,7 +1360,19 @@ print(report_md)
 verdicts = pd.DataFrame([{"système": r["système"], **v} for r in records for v in r["verdicts"]])
 verdicts.sample(min(15, len(verdicts)), random_state=0)[["système", "phrase", "citation", "supported", "reason"]]
 
-# %% [cellule 83]
+# %% [cellule 81]
+# Human check of the judge: each sampled verdict with the source passage it was judged against
+sample = verdicts.sample(min(15, len(verdicts)), random_state=0)
+for n, v in enumerate(sample.to_dict("records"), 1):
+    kind, _, target = v["citation"].partition(":")
+    source = cited_text(kind, target, v["phrase"])
+    print(f"--- {n}. [{v['citation']}] juge : {'appuyée' if v['supported'] else 'NON appuyée'} ({v['reason']})")
+    print(f"Phrase : {v['phrase']}")
+    print(f"Source : {(source or 'introuvable')[:700]}\n")
+
+# %% [markdown 82] # Partie 2 · J5 · Promptfoo : réévaluer trois sorties enregistrées
+
+# %% [cellule 84]
 import csv
 import math
 import subprocess
@@ -1409,7 +1423,7 @@ pd.DataFrame([{"cas": label, "système": r["système"], "question": r["question"
                "couverture": r["couverture"], "précision (juge)": r["précision citations"],
                "citations fausses (juge)": r["citations fausses"]} for label, r in CASES])
 
-# %% [cellule 85]
+# %% [cellule 86]
 if (PROMPTFOO_DIR / "results.json").exists():
     shutil.copy(PROMPTFOO_DIR / "results.json", "results_promptfoo.json")
     print("Résultats Promptfoo relus depuis le Drive (évaluation déjà faite).")
@@ -1434,14 +1448,14 @@ comparison["précision (juge)"] = [r["précision citations"] for _, r in CASES]
 comparison["citations fausses (juge)"] = [r["citations fausses"] for _, r in CASES]
 comparison
 
-# %% [cellule 87]
+# %% [cellule 88]
 # Material for the human check: the judge's verdict on every citation of the three notes
 for label, r in CASES:
     print(f"\n===== {label.upper()} | {r['système']} | {r['question'][:70]}")
     for v in r["verdicts"]:
         print(f"  {'✓' if v['supported'] else '✗'} [{v['citation']}] {v['phrase'][:120]}\n      juge : {v['reason'][:200]}")
 
-# %% [cellule 89]
+# %% [cellule 90]
 COMMENTS = {
     "réussite": ("Vraie réussite : les 5 citations portent sur la bonne synthèse et sur sa bibliographie (25 questions ouvertes, "
                   "référence la plus citée 8 fois), et le juge les valide toutes. Ici PASS et juge sont d'accord."),
@@ -1464,9 +1478,11 @@ for (label, r), (_, row) in zip(CASES, comparison.iterrows()):
 shutil.copy(save_output("commentaire_humain.md", "\n".join(lines)), PROMPTFOO_DIR / "commentaire_humain.md")
 print("\n".join(lines))
 
-# %% [markdown 92] ### Configuration : LLM de l'optimiseur
+# %% [markdown 92] # Partie 3 · J6 · Optimiser l'équipe d'agents, en full auto ou avec un humain
 
-# %% [cellule 94]
+# %% [markdown 93] ### Configuration : LLM de l'optimiseur
+
+# %% [cellule 95]
 API_MODEL = "openrouter/qwen/qwen3-next-80b-a3b-instruct"   # any OpenRouter model id, prefixed with "openrouter/"
 
 
@@ -1490,9 +1506,9 @@ OPTIMIZER_LLM = API_MODEL if _key else "Qwen local"
 del _key
 print(f"LLM de l'optimiseur : {OPTIMIZER_LLM}" + (" (clé OpenRouter trouvée)" if OPTIMIZER_LLM != "Qwen local" else " (aucune clé : tout reste local)"))
 
-# %% [markdown 95] ## 00 · Baseline : performance initiale (3 fois au moins)
+# %% [markdown 96] ## 00 · Baseline : performance initiale (3 fois au moins)
 
-# %% [cellule 97]
+# %% [cellule 98]
 import platform
 import random
 from contextlib import contextmanager
@@ -1582,14 +1598,14 @@ def summarize(df):
     summary.columns = ["moyenne", "écart-type entre runs"]
     return per_run, summary
 
-# %% [markdown 98] ### 00.1 Baseline gloutonne (3 exécutions)
+# %% [markdown 99] ### 00.1 Baseline gloutonne (3 exécutions)
 
-# %% [cellule 100]
+# %% [cellule 101]
 greedy_df = run_baseline(BASELINE_PATH, GREEDY_SEEDS, sampled=False)
 greedy_per_run, greedy_summary = summarize(greedy_df)
 greedy_summary
 
-# %% [cellule 102]
+# %% [cellule 103]
 def by_split(df):
     return df.groupby(["split", "run"])[METRICS].mean().groupby("split").agg(["mean", "std"]).round(3)
 
@@ -1603,14 +1619,14 @@ def by_question(df):
 display(by_split(greedy_df)[["précision citations", "couverture", "rappel sources", "secondes"]])
 by_question(greedy_df)
 
-# %% [markdown 104] ### 00.2 Baseline échantillonnée (3 exécutions, température 0.7)
+# %% [markdown 105] ### 00.2 Baseline échantillonnée (3 exécutions, température 0.7)
 
-# %% [cellule 106]
+# %% [cellule 107]
 sampled_df = run_baseline(SAMPLED_PATH, SAMPLED_SEEDS, sampled=True)
 sampled_per_run, sampled_summary = summarize(sampled_df)
 sampled_summary
 
-# %% [cellule 108]
+# %% [cellule 109]
 comparison_modes = pd.DataFrame({
     "glouton (moyenne)": greedy_per_run.mean(),
     "échantillonné (moyenne)": sampled_per_run.mean(),
@@ -1621,9 +1637,9 @@ comparison_modes = pd.DataFrame({
 display(comparison_modes)
 by_question(sampled_df)
 
-# %% [markdown 110] ### 00.3 Mesure corrigée (v2)
+# %% [markdown 111] ### 00.3 Mesure corrigée (v2)
 
-# %% [cellule 112]
+# %% [cellule 113]
 MEASURE_PATH = DRIVE_DIR / f"j6_mesure_v2{VARIANT_SUFFIX}.jsonl"   # judge-only cache: one line per (question, note)
 JUDGED = ["précision citations", "couverture", "citations", "citations fausses"]
 _JUDGED = {(r["qid"], r["note_md5"]): r for r in read_jsonl(MEASURE_PATH)}
@@ -1689,13 +1705,13 @@ comparison_measures = pd.DataFrame({
 }).loc[JUDGED].round(3)
 comparison_measures
 
-# %% [cellule 114]
+# %% [cellule 115]
 # Reference for the next steps: greedy baseline, measure v2, per split (val = selection, test = final check)
 by_split(greedy_v2)
 
-# %% [markdown 116] ### 00.4 `results.json` de la baseline
+# %% [markdown 117] ### 00.4 `results.json` de la baseline
 
-# %% [cellule 118]
+# %% [cellule 119]
 def gpu_name():
     return torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
 
@@ -1754,11 +1770,11 @@ results = {
 path = save_output("results.json", json.dumps(results, ensure_ascii=False, indent=2, default=str))
 print(f"results.json enregistré ({path}) : {len(greedy_df)} exécutions gloutonnes, {len(sampled_df)} échantillonnées")
 
-# %% [markdown 119] ## 01 · Rendre le code optimisable (modifications minimales et génériques)
+# %% [markdown 120] ## 01 · Rendre le code optimisable (modifications minimales et génériques)
 
-# %% [markdown 120] ### 01.1 Registre des composants
+# %% [markdown 121] ### 01.1 Registre des composants
 
-# %% [cellule 122]
+# %% [cellule 123]
 import inspect
 import threading
 from dataclasses import dataclass
@@ -1923,9 +1939,9 @@ def apply_candidate(candidate):
 pd.DataFrame([{"composant": c.name, "type": c.kind, "caractères": len(SEED_CANDIDATE[c.name]), "rôle": c.description}
               for c in COMPONENTS.values()])
 
-# %% [markdown 123] ### 01.2 Évaluer une version : exécution, score, feedback
+# %% [markdown 124] ### 01.2 Évaluer une version : exécution, score, feedback
 
-# %% [cellule 125]
+# %% [cellule 126]
 EVALS_PATH = DRIVE_DIR / f"j6_evals{VARIANT_SUFFIX}.jsonl"              # one line per (candidate, question, mode, seed)
 CANDIDATES_PATH = DRIVE_DIR / f"j6_candidates{VARIANT_SUFFIX}.jsonl"    # text of every candidate (diff with part 1)
 HUMAN_PATH = DRIVE_DIR / f"j6_feedback_humain{VARIANT_SUFFIX}.jsonl"    # human feedback (step 02)
@@ -2066,12 +2082,12 @@ def add_human_feedback(candidate, qid, text):
     HUMAN_FEEDBACK[(cid, qid)] = text
     append_jsonl(HUMAN_PATH, {"candidat": cid, "qid": qid, "feedback": text})
 
-# %% [markdown 126] ### 01.3 Adaptateur OpenTrace
-
-# %% [cellule 128]
-%pip install -q "trace-opt @ git+https://github.com/AgentOpt/OpenTrace.git@49d72cb2ed87e16c8302c43a01ef3b85161ab093"
+# %% [markdown 127] ### 01.3 Adaptateur OpenTrace
 
 # %% [cellule 129]
+%pip install -q "trace-opt @ git+https://github.com/AgentOpt/OpenTrace.git@49d72cb2ed87e16c8302c43a01ef3b85161ab093"
+
+# %% [cellule 130]
 def targets_background(targets):
     """Role and constraint of each target, given to OptoPrime as part of its objective."""
     return "\n".join(f"- {n} ({COMPONENTS[n].kind}) : {COMPONENTS[n].description}. Contrainte : {COMPONENTS[n].constraint}." for n in targets)
@@ -2109,9 +2125,9 @@ def opentrace_problem(targets, scorer=None, feedback=None):
                          constraint=COMPONENTS[n].constraint) for n in targets]
     return params, (lambda qid: run_team_traced(qid, list(targets), *params)), TeamGuide(scorer, feedback)
 
-# %% [markdown 130] ### 01.4 Vérifications
+# %% [markdown 131] ### 01.4 Vérifications
 
-# %% [cellule 132]
+# %% [cellule 133]
 def snapshot():
     return {
         "superviseur": SUPERVISOR_SYSTEM, "spécialiste brevets": specialist_system("brevets"),
@@ -2148,27 +2164,27 @@ for bad in ({"MAX_DELEGATIONS": "beaucoup"},
     except ValueError as error:
         print("   refusé :", error)
 
-# %% [cellule 134]
+# %% [cellule 135]
 seed_q1 = run_candidate({}, "q1", "glouton", GREEDY_SEEDS[0])
 baseline_q1 = greedy_df[(greedy_df["seed"] == GREEDY_SEEDS[0]) & (greedy_df["qid"] == "q1")].iloc[0]
 print("3. Note identique à la baseline (graine 1, q1) :", seed_q1["note"] == baseline_q1["note"])
 print(f"   score ({EVAL_SETTINGS['scorer']}) : {score_of(seed_q1):.2f}\n")
 print(feedback_for(seed_q1, "juge + trace"))
 
-# %% [cellule 136]
+# %% [cellule 137]
 params, forward, guide = opentrace_problem(["SUPERVISOR_SYSTEM", "MAX_DELEGATIONS"])
 traced_note = forward("q1")   # same candidate as the seed: read from Drive, not re-run
 print("4. OpenTrace : paramètres reliés à la sortie :", sorted(p.py_name for p in traced_note.parameter_dependencies))
 print("   guide :", guide.get_feedback("q1", traced_note.data)[0])
 
-# %% [markdown 138] ## 02 · Interface d'optimisation (dérivée de Trace-Bench)
+# %% [markdown 139] ## 02 · Interface d'optimisation (dérivée de Trace-Bench)
 
-# %% [cellule 140]
+# %% [cellule 141]
 %pip install -q gradio==6.33.0
 
-# %% [markdown 141] ### 02.1 Moteur
+# %% [markdown 142] ### 02.1 Moteur
 
-# %% [cellule 143]
+# %% [cellule 144]
 import traceback
 from dataclasses import asdict, field
 from types import SimpleNamespace
@@ -2540,9 +2556,9 @@ def runs_table():
         })
     return pd.DataFrame(rows)
 
-# %% [markdown 144] ### 02.2 Interface
+# %% [markdown 145] ### 02.2 Interface
 
-# %% [cellule 146]
+# %% [cellule 147]
 import gradio as gr
 
 TARGET_CHOICES = [(f"{c.kind} · {c.name}", c.name) for c in COMPONENTS.values()]
@@ -2757,14 +2773,14 @@ with gr.Blocks(title="J6 · Optimisation de l'équipe d'agents") as demo:
 
 demo.queue().launch(share=IN_COLAB, inline=True, prevent_thread_lock=True)
 
-# %% [markdown 147] ### 02.3 Tableau des runs
+# %% [markdown 148] ### 02.3 Tableau des runs
 
-# %% [cellule 149]
+# %% [cellule 150]
 runs_table()
 
-# %% [markdown 150] ## 03 · Produire des résultats : stratégies d'optimisation
+# %% [markdown 151] ## 03 · Produire des résultats : stratégies d'optimisation
 
-# %% [cellule 152]
+# %% [cellule 153]
 from dataclasses import replace
 
 OPTIMIZER = "Qwen local"   # S1-S6 ran with the local Qwen: same optimizer for all of them, otherwise the benchmark compares optimizers
@@ -2826,22 +2842,22 @@ pd.DataFrame([{"stratégie": c.name, "cibles": len(c.targets), "feedback": "+".j
                "feedback humain": c.human_feedback, "sélection humaine": c.human_selection, "pas": c.steps,
                "terminée": finished_run(c.name) is not None} for c in STRATEGIES.values()])
 
-# %% [markdown 153] ### 03.1 Lancer les stratégies
+# %% [markdown 154] ### 03.1 Lancer les stratégies
 
-# %% [cellule 155]
-# run_queue(["S1-auto-prompts", "S2-auto-citations", "S3-auto-global", "S6-auto-diagnostic"])   # full auto, unattended
-# run_queue(["S4-humain-feedback", "S5-humain-sélection"])                                          # human in the loop, UI open
-# run_queue(["S7-api-citations"])                                                                   # only if an API key was found
+# %% [cellule 156]
+#run_queue(["S1-auto-prompts", "S2-auto-citations", "S3-auto-global", "S6-auto-diagnostic"])   # full auto, unattended
+run_queue(["S4-humain-feedback", "S5-humain-sélection"])                                          # human in the loop, UI open
+#run_queue(["S7-api-citations"])                                                                   # only if an API key was found
 print(RUN_STATE["status"])
 
-# %% [cellule 157]
+# %% [cellule 158]
 print(RUN_STATE["status"])
 print("\n".join(RUN_STATE["log"][-8:]))
 print("file d'attente active :", any(t.name == "j6-file" and t.is_alive() for t in threading.enumerate()))
 
-# %% [markdown 160] ### 03.2 Améliorer : combiner les deux stratégies utiles
+# %% [markdown 161] ### 03.2 Améliorer : combiner les deux stratégies utiles
 
-# %% [cellule 162]
+# %% [cellule 163]
 def best_run(name):
     """Finished run of a strategy with the highest gain on val, whatever its configuration (first try or rerun)."""
     runs = [r for r in load_runs() if r["config"]["name"] == name and r["summary"]]
@@ -2865,7 +2881,7 @@ def val_summary(candidate):
 
 
 s1_values, s6_values = final_values("S1-auto-prompts"), final_values("S6-auto-diagnostic")
-if not (s1_values and s6_values):
+if not s1_values or not s6_values:
     print("S1 ou S6 n'a jamais modifié de composant : pas de combinaison possible.")
 else:
     COMBINED = {**{k: v for k, v in s6_values.items() if k.startswith("SPECIALIST_")}, **s1_values}
@@ -2873,9 +2889,9 @@ else:
                                 "S1 + S6": val_summary(COMBINED)}).T
     display(combination.round(3))
 
-# %% [markdown 164] ## 04 · Benchmark et analyse
+# %% [markdown 165] ## 04 · Benchmark et analyse
 
-# %% [cellule 166]
+# %% [cellule 167]
 VAL_NOISE = float(sampled_v2[sampled_v2["split"] == "val"]
                   .assign(score=lambda d: (d["couverture"] + d["précision citations"]) / 2)
                   .groupby("run")["score"].mean().std())
@@ -2926,31 +2942,9 @@ print(f"Seuil de bruit sur val (écart-type entre runs du score équilibré, bas
 bench = benchmark(measure_test=False)   # measure_test=True: final check on test, ≈ 12 min per new candidate, then cached
 bench.round(3)
 
-# %% [cellule 169]
-def test_metrics(label, cid):
-    """Test score of a candidate; a stored failure (error during the run) is measured again instead of being read back as 0."""
-    for key in [k for k, r in _EVALS.items() if k[0] == cid and k[1] in SPLIT_QIDS["test"] and r.get("erreur")]:
-        print(f"{label} · {key[1]} : nouvel essai après l'erreur « {_EVALS.pop(key)['erreur']} »")
-    torch.cuda.empty_cache()
-    rows = evaluate_candidate(_DIFFS.get(cid, {}), SPLIT_QIDS["test"]).to_dict("records")
-    return {"version": label, "candidat": cid, "score équilibré": np.mean([score_of(r, "équilibré") for r in rows]),
-            "couverture": np.mean([r["couverture"] for r in rows]), "précision": np.mean([r["précision citations"] for r in rows]),
-            "tokens / question": np.mean([r["tokens"] for r in rows]),
-            "échecs": ", ".join(f"{r['qid']} ({r['erreur'][:60]})" for r in rows if r.get("erreur")) or "aucun"}
+# %% [markdown 169] ### 04.1 Figures pour les slides
 
-
-if best_run("S1-auto-prompts") and best_run("S6-auto-diagnostic"):
-    test_check = pd.DataFrame([test_metrics("départ", candidate_id({})),
-                               test_metrics("S1 (meilleur passage)", best_run("S1-auto-prompts")["summary"]["final"]["candidat"]),
-                               test_metrics("S6 (meilleur passage)", best_run("S6-auto-diagnostic")["summary"]["final"]["candidat"])])
-    display(test_check.round(3))
-else:
-    print("S1 et S6 doivent être terminées (03.1).")
-
-
-# %% [markdown 171] ### 04.1 Figures pour les slides
-
-# %% [cellule 173]
+# %% [cellule 171]
 if bench.empty:
     print("Pas encore de stratégie terminée : lancer 03.1, puis réexécuter cette cellule.")
 else:
@@ -3013,7 +3007,7 @@ else:
     save_figure(fig, "benchmark_val_par_pas.png")
     plt.show()
 
-# %% [cellule 175]
+# %% [cellule 173]
 if bench.empty:
     print("Pas encore de stratégie terminée : lancer 03.1, puis réexécuter cette cellule.")
 else:
@@ -3023,7 +3017,7 @@ else:
                                  **{name: finished_run(name, exact=False)["summary"]["final"]["val_par_question"] for name in bench.index}})
     display(per_question.round(3))
 
-# %% [cellule 177]
+# %% [cellule 175]
 if bench.empty:
     print("Pas encore de stratégie terminée : lancer 03.1, puis réexécuter cette cellule.")
 else:
@@ -3035,9 +3029,49 @@ else:
         print(f"===== {component}")
         print("\n".join(difflib.unified_diff(SEED_CANDIDATE[component].splitlines(), value.splitlines(), "partie 1", best_name, lineterm="")) or value)
 
-# %% [markdown 179] ### 04.2 `results.json` complet
+# %% [cellule 178]
+# Decisive check: do the only two gains (first try of S1 and S6) hold on the 3 test questions never seen?
+def test_metrics(label, cid):
+    """Test score of a candidate; a stored failure (error during the run) is measured again instead of being read back as 0."""
+    for key in [k for k, r in _EVALS.items() if k[0] == cid and k[1] in SPLIT_QIDS["test"] and r.get("erreur")]:
+        print(f"{label} · {key[1]} : nouvel essai après l'erreur « {_EVALS.pop(key)['erreur']} »")
+    torch.cuda.empty_cache()
+    rows = evaluate_candidate(_DIFFS.get(cid, {}), SPLIT_QIDS["test"]).to_dict("records")
+    return {"version": label, "candidat": cid, "score équilibré": np.mean([score_of(r, "équilibré") for r in rows]),
+            "couverture": np.mean([r["couverture"] for r in rows]), "précision": np.mean([r["précision citations"] for r in rows]),
+            "tokens / question": np.mean([r["tokens"] for r in rows]),
+            "échecs": ", ".join(f"{r['qid']} ({r['erreur'][:60]})" for r in rows if r.get("erreur")) or "aucun"}
+
+
+if best_run("S1-auto-prompts") and best_run("S6-auto-diagnostic"):
+    test_check = pd.DataFrame([test_metrics("départ", candidate_id({})),
+                               test_metrics("S1 (meilleur passage)", best_run("S1-auto-prompts")["summary"]["final"]["candidat"]),
+                               test_metrics("S6 (meilleur passage)", best_run("S6-auto-diagnostic")["summary"]["final"]["candidat"])])
+    display(test_check.round(3))
+else:
+    print("S1 et S6 doivent être terminées (03.1).")
 
 # %% [cellule 181]
+# Does S6 hold on test with sampled agents? Start and S6, 3 seeds x 3 test questions (cached)
+S6_CID = best_run("S6-auto-diagnostic")["summary"]["final"]["candidat"]
+rows = []
+for label, cid in [("départ", candidate_id({})), ("S6", S6_CID)]:
+    for seed in SAMPLED_SEEDS:
+        recs = evaluate_candidate(_DIFFS.get(cid, {}), SPLIT_QIDS["test"], mode="échantillonné", seed=seed).to_dict("records")
+        rows.append({"version": label, "graine": seed,
+                     "score équilibré": np.mean([score_of(r, "équilibré") for r in recs]),
+                     "couverture": np.mean([r["couverture"] for r in recs]),
+                     "précision": np.mean([r["précision citations"] for r in recs]),
+                     "échecs": sum(bool(r.get("erreur")) for r in recs)})
+seeds_test = pd.DataFrame(rows)
+display(seeds_test.round(3))
+gains = seeds_test.pivot(index="graine", columns="version", values="score équilibré").eval("S6 - départ")
+print(f"Gain de S6 par graine : {', '.join(f'{g:+.3f}' for g in gains)}")
+print(f"Gain moyen {gains.mean():+.3f} ± {gains.std():.3f} (bruit 0.080) ; S6 gagne sur {(gains > 0).sum()} graine(s) sur {len(gains)}")
+
+# %% [markdown 182] ### 04.2 `results.json` complet
+
+# %% [cellule 184]
 results_path = OUT_DIR / "results.json"
 results = json.loads(results_path.read_text(encoding="utf-8")) if results_path.exists() else globals().get("results", {})
 shown = {name: finished_run(name, exact=False) or {} for name in STRATEGIES}
@@ -3057,9 +3091,49 @@ if "combination" in globals():
     results["optimisation"]["combinaison_S1_S6"] = {"values": COMBINED, "val": json.loads(combination.to_json(orient="index", force_ascii=False))}
 if "test_check" in globals():
     results["optimisation"]["test"] = json.loads(test_check.to_json(orient="records", force_ascii=False))
+results["optimisation"]["feedback_humain"] = read_jsonl(HUMAN_PATH)
+if (DRIVE_DIR / "j6_decisions_humaines.jsonl").exists():
+    results["optimisation"]["décisions_humaines"] = read_jsonl(DRIVE_DIR / "j6_decisions_humaines.jsonl")
+if "seeds_test" in globals():
+    results["optimisation"]["test_3_graines"] = json.loads(seeds_test.to_json(orient="records", force_ascii=False))
 path = save_output("results.json", json.dumps(results, ensure_ascii=False, indent=2, default=str))
 print(f"results.json enregistré ({path}) : {len(bench)} stratégie(s) dans le benchmark, {len(results['optimisation']['all_runs'])} runs, "
       f"test {'inclus' if 'test' in results['optimisation'] else 'absent'}")
 
+# %% [markdown 185] ### 04.3 Analyse (trame des 3 slides)
 
-# %% [markdown 182] ### 04.3 Analyse (trame des 3 slides)
+# %% [markdown 186] ### 04.4 Correctifs écrits après la correction du prof (**non exécutés**, faute de temps)
+
+# %% [cellule 187]
+# Human traceability: every answer given in the UI (feedback text, step selection, final choice) is logged with time, author, run and step
+HUMAN_AUTHOR = "Damien Phan"
+HUMAN_LOG_PATH = DRIVE_DIR / "j6_decisions_humaines.jsonl"
+HumanGate._untraced_answer = getattr(HumanGate, "_untraced_answer", HumanGate.answer)
+
+
+def traced_answer(self, value):
+    request = self.pending
+    if request is not None:
+        append_jsonl(HUMAN_LOG_PATH, {
+            "time": datetime.now(timezone.utc).isoformat(), "auteur": HUMAN_AUTHOR,
+            "run": max((p.name for p in RUNS_DIR.iterdir() if p.is_dir()), default=""),
+            "type": request["kind"], "pas": request.get("step"), "qid": request.get("qid"),
+            "candidat": (request.get("proposal") or {}).get("candidat"),
+            "réponse": value if isinstance(value, (str, bool)) or value is None else str(value),
+            "vide": value is None or (isinstance(value, str) and not value.strip())})
+    HumanGate._untraced_answer(self, value)
+
+
+HumanGate.answer = traced_answer
+
+# Feedback without the expected answer: only how many facts and sources are missing, never which ones
+FEEDBACK_BLOCKS["faits manquants (nombre)"] = lambda r: [f"{len(r['faits manquants'])} fait(s) attendu(s) absent(s) de la note."] if r.get("faits manquants") else []
+FEEDBACK_BLOCKS["sources manquantes (nombre)"] = lambda r: [f"{len(r['sources manquantes'])} source(s) attendue(s) jamais consultée(s)."] if r.get("sources manquantes") else []
+COUNT_ONLY = {"faits manquants": "faits manquants (nombre)", "sources manquantes": "sources manquantes (nombre)"}
+for name in ("S4-humain-feedback", "S5-humain-sélection"):
+    STRATEGIES[name] = replace(STRATEGIES[name], feedback_blocks=[COUNT_ONLY.get(b, b) for b in STRATEGIES[name].feedback_blocks])
+    print(name, ":", STRATEGIES[name].feedback_blocks)
+print("Journal humain :", HUMAN_LOG_PATH.name)
+
+
+# %% [markdown 188] ## Livrables

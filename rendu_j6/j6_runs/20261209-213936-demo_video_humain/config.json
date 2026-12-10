@@ -1,0 +1,40 @@
+{
+  "name": "demo_video_humain",
+  "targets": [
+    "SUPERVISOR_SYSTEM",
+    "WRITER_SYSTEM",
+    "normalize_citations"
+  ],
+  "scorer": "équilibré, pénalité coût",
+  "feedback_blocks": [
+    "scores",
+    "faits manquants",
+    "sources manquantes",
+    "citations rejetées",
+    "diagnostic (LLM)"
+  ],
+  "feedback_instruction": "Chaque citation doit reprendre un identifiant exact renvoyé par un outil.",
+  "human_feedback": "au début puis auto",
+  "human_feedback_steps": 1,
+  "human_feedback_threshold": 0.5,
+  "human_selection": "à chaque pas",
+  "selection_top_k": 4,
+  "auto_accept": "si meilleur sur val",
+  "train_qids": [
+    "q1",
+    "q2",
+    "q3",
+    "q4"
+  ],
+  "val_qids": [
+    "q5",
+    "q7",
+    "q9"
+  ],
+  "steps": 1,
+  "memory_size": 0,
+  "optimizer_llm": "Qwen local",
+  "optimizer_max_tokens": 4096,
+  "measure_test": false,
+  "loop_version": 3
+}

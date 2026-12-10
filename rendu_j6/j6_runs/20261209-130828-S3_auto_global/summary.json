@@ -1,0 +1,77 @@
+{
+  "run": "20261209-130828-S3_auto_global",
+  "config": {
+    "name": "S3-auto-global",
+    "targets": [
+      "SUPERVISOR_SYSTEM",
+      "SPECIALIST_ARTICLES",
+      "SPECIALIST_BREVETS",
+      "SPECIALIST_BIBLIOGRAPHIE",
+      "WRITER_SYSTEM",
+      "BUDGET_MESSAGE",
+      "DOC_search_articles",
+      "DOC_list_articles",
+      "DOC_read_page",
+      "DOC_search_patents",
+      "DOC_list_patents",
+      "DOC_read_claims",
+      "DOC_search_references",
+      "DOC_most_cited",
+      "DOC_reference_stats",
+      "MAX_SPECIALIST_STEPS",
+      "MAX_DELEGATIONS",
+      "MAX_REVISIONS",
+      "MAX_CHECKS",
+      "normalize_citations"
+    ],
+    "scorer": "équilibré",
+    "feedback_blocks": [
+      "scores",
+      "faits manquants",
+      "sources manquantes",
+      "citations rejetées",
+      "pannes (MAST)",
+      "déroulé"
+    ],
+    "feedback_instruction": "",
+    "human_feedback": "jamais",
+    "human_feedback_steps": 2,
+    "human_feedback_threshold": 0.5,
+    "human_selection": "jamais",
+    "selection_top_k": 3,
+    "auto_accept": "si meilleur sur val",
+    "train_qids": [
+      "q1",
+      "q2",
+      "q3",
+      "q4"
+    ],
+    "val_qids": [
+      "q5",
+      "q7",
+      "q9"
+    ],
+    "steps": 3,
+    "memory_size": 0,
+    "optimizer_llm": "Qwen local",
+    "measure_test": false
+  },
+  "départ": {
+    "candidat": "8293f7e0a545",
+    "val": 0.5648148148148148
+  },
+  "final": {
+    "candidat": "8293f7e0a545",
+    "pas": 0,
+    "val": 0.5648148148148148,
+    "val_par_question": {
+      "q5": 0.444,
+      "q7": 0.583,
+      "q9": 0.667
+    },
+    "cibles_modifiées": []
+  },
+  "gain_val": 0.0,
+  "pas_effectués": 1,
+  "interventions_humaines": 0
+}

@@ -1,0 +1,59 @@
+{
+  "run": "20261209-114512-S1_auto_prompts",
+  "config": {
+    "name": "S1-auto-prompts",
+    "targets": [
+      "SUPERVISOR_SYSTEM",
+      "WRITER_SYSTEM"
+    ],
+    "scorer": "équilibré",
+    "feedback_blocks": [
+      "scores",
+      "faits manquants",
+      "sources manquantes",
+      "citations rejetées"
+    ],
+    "feedback_instruction": "",
+    "human_feedback": "jamais",
+    "human_feedback_steps": 2,
+    "human_feedback_threshold": 0.5,
+    "human_selection": "jamais",
+    "selection_top_k": 3,
+    "auto_accept": "si meilleur sur val",
+    "train_qids": [
+      "q1",
+      "q2",
+      "q3",
+      "q4"
+    ],
+    "val_qids": [
+      "q5",
+      "q7",
+      "q9"
+    ],
+    "steps": 3,
+    "memory_size": 0,
+    "optimizer_llm": "Qwen local",
+    "measure_test": false
+  },
+  "départ": {
+    "candidat": "8293f7e0a545",
+    "val": 0.5648148148148148
+  },
+  "final": {
+    "candidat": "9ed0a2aea168",
+    "pas": 3,
+    "val": 0.6619047619047619,
+    "val_par_question": {
+      "q5": 0.75,
+      "q7": 0.45,
+      "q9": 0.786
+    },
+    "cibles_modifiées": [
+      "WRITER_SYSTEM"
+    ]
+  },
+  "gain_val": 0.09708994708994712,
+  "pas_effectués": 3,
+  "interventions_humaines": 0
+}

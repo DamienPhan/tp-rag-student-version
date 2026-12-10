@@ -2,7 +2,7 @@
 
 - `code_initial.py` : cellules de code de `mini-projet.ipynb` du TP (dépôt tp-rag-student-version).
 - `code_final.py` : cellules de code du notebook rendu.
-- `diff_code_initial.diff` : diff unifié entre les deux (+2 657 lignes, −69).
+- `diff_code_initial.diff` : diff unifié entre les deux (+2 731 lignes, −69).
 
 ## Ce qui change, par partie
 
@@ -16,5 +16,6 @@
 | 01.3 | Adaptateur OpenTrace (`trace.node`, `@trace.bundle`) | Brancher OptoPrime |
 | 02 | Moteur d'optimisation + interface Gradio | Cibles, scoring, feedback, humain dans la boucle |
 | 03–04 | Stratégies S1–S6, benchmark, figures, `results.json` | Résultats et analyse |
+| 04.4 | Correctifs après la correction (traçabilité humaine, feedback sans réponse attendue, test sur 3 graines), non exécutés | Défauts relevés par le prof |
 
 Les modifications du code du TP sont minimales : un composant non modifié garde exactement le comportement de la partie 1.
