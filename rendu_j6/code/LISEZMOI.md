@@ -2,7 +2,7 @@
 
 - `code_initial.py` : cellules de code de `mini-projet.ipynb` du TP (dépôt tp-rag-student-version).
 - `code_final.py` : cellules de code du notebook rendu.
-- `diff_code_initial.diff` : diff unifié entre les deux (+2 753 lignes, −69).
+- `diff_code_initial.diff` : diff unifié entre les deux (+2 731 lignes, −69).
 
 ## Ce qui change, par partie
 

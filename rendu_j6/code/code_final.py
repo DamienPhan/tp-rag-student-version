@@ -3029,9 +3029,49 @@ else:
         print(f"===== {component}")
         print("\n".join(difflib.unified_diff(SEED_CANDIDATE[component].splitlines(), value.splitlines(), "partie 1", best_name, lineterm="")) or value)
 
-# %% [markdown 177] ### 04.2 `results.json` complet
+# %% [cellule 178]
+# Decisive check: do the only two gains (first try of S1 and S6) hold on the 3 test questions never seen?
+def test_metrics(label, cid):
+    """Test score of a candidate; a stored failure (error during the run) is measured again instead of being read back as 0."""
+    for key in [k for k, r in _EVALS.items() if k[0] == cid and k[1] in SPLIT_QIDS["test"] and r.get("erreur")]:
+        print(f"{label} · {key[1]} : nouvel essai après l'erreur « {_EVALS.pop(key)['erreur']} »")
+    torch.cuda.empty_cache()
+    rows = evaluate_candidate(_DIFFS.get(cid, {}), SPLIT_QIDS["test"]).to_dict("records")
+    return {"version": label, "candidat": cid, "score équilibré": np.mean([score_of(r, "équilibré") for r in rows]),
+            "couverture": np.mean([r["couverture"] for r in rows]), "précision": np.mean([r["précision citations"] for r in rows]),
+            "tokens / question": np.mean([r["tokens"] for r in rows]),
+            "échecs": ", ".join(f"{r['qid']} ({r['erreur'][:60]})" for r in rows if r.get("erreur")) or "aucun"}
 
-# %% [cellule 179]
+
+if best_run("S1-auto-prompts") and best_run("S6-auto-diagnostic"):
+    test_check = pd.DataFrame([test_metrics("départ", candidate_id({})),
+                               test_metrics("S1 (meilleur passage)", best_run("S1-auto-prompts")["summary"]["final"]["candidat"]),
+                               test_metrics("S6 (meilleur passage)", best_run("S6-auto-diagnostic")["summary"]["final"]["candidat"])])
+    display(test_check.round(3))
+else:
+    print("S1 et S6 doivent être terminées (03.1).")
+
+# %% [cellule 181]
+# Does S6 hold on test with sampled agents? Start and S6, 3 seeds x 3 test questions (cached)
+S6_CID = best_run("S6-auto-diagnostic")["summary"]["final"]["candidat"]
+rows = []
+for label, cid in [("départ", candidate_id({})), ("S6", S6_CID)]:
+    for seed in SAMPLED_SEEDS:
+        recs = evaluate_candidate(_DIFFS.get(cid, {}), SPLIT_QIDS["test"], mode="échantillonné", seed=seed).to_dict("records")
+        rows.append({"version": label, "graine": seed,
+                     "score équilibré": np.mean([score_of(r, "équilibré") for r in recs]),
+                     "couverture": np.mean([r["couverture"] for r in recs]),
+                     "précision": np.mean([r["précision citations"] for r in recs]),
+                     "échecs": sum(bool(r.get("erreur")) for r in recs)})
+seeds_test = pd.DataFrame(rows)
+display(seeds_test.round(3))
+gains = seeds_test.pivot(index="graine", columns="version", values="score équilibré").eval("S6 - départ")
+print(f"Gain de S6 par graine : {', '.join(f'{g:+.3f}' for g in gains)}")
+print(f"Gain moyen {gains.mean():+.3f} ± {gains.std():.3f} (bruit 0.080) ; S6 gagne sur {(gains > 0).sum()} graine(s) sur {len(gains)}")
+
+# %% [markdown 182] ### 04.2 `results.json` complet
+
+# %% [cellule 184]
 results_path = OUT_DIR / "results.json"
 results = json.loads(results_path.read_text(encoding="utf-8")) if results_path.exists() else globals().get("results", {})
 shown = {name: finished_run(name, exact=False) or {} for name in STRATEGIES}
@@ -3060,49 +3100,11 @@ path = save_output("results.json", json.dumps(results, ensure_ascii=False, inden
 print(f"results.json enregistré ({path}) : {len(bench)} stratégie(s) dans le benchmark, {len(results['optimisation']['all_runs'])} runs, "
       f"test {'inclus' if 'test' in results['optimisation'] else 'absent'}")
 
+# %% [markdown 185] ### 04.3 Analyse (trame des 3 slides)
 
-# %% [cellule 180]
-# Decisive check: do the only two gains (first try of S1 and S6) hold on the 3 test questions never seen?
-def test_metrics(label, cid):
-    """Test score of a candidate; a stored failure (error during the run) is measured again instead of being read back as 0."""
-    for key in [k for k, r in _EVALS.items() if k[0] == cid and k[1] in SPLIT_QIDS["test"] and r.get("erreur")]:
-        print(f"{label} · {key[1]} : nouvel essai après l'erreur « {_EVALS.pop(key)['erreur']} »")
-    torch.cuda.empty_cache()
-    rows = evaluate_candidate(_DIFFS.get(cid, {}), SPLIT_QIDS["test"]).to_dict("records")
-    return {"version": label, "candidat": cid, "score équilibré": np.mean([score_of(r, "équilibré") for r in rows]),
-            "couverture": np.mean([r["couverture"] for r in rows]), "précision": np.mean([r["précision citations"] for r in rows]),
-            "tokens / question": np.mean([r["tokens"] for r in rows]),
-            "échecs": ", ".join(f"{r['qid']} ({r['erreur'][:60]})" for r in rows if r.get("erreur")) or "aucun"}
+# %% [markdown 186] ### 04.4 Correctifs écrits après la correction du prof (**non exécutés**, faute de temps)
 
-
-if best_run("S1-auto-prompts") and best_run("S6-auto-diagnostic"):
-    test_check = pd.DataFrame([test_metrics("départ", candidate_id({})),
-                               test_metrics("S1 (meilleur passage)", best_run("S1-auto-prompts")["summary"]["final"]["candidat"]),
-                               test_metrics("S6 (meilleur passage)", best_run("S6-auto-diagnostic")["summary"]["final"]["candidat"])])
-    display(test_check.round(3))
-else:
-    print("S1 et S6 doivent être terminées (03.1).")
-
-# %% [cellule 182]
-for r in sorted(load_runs(), key=lambda r: r["run"]):
-    if r["config"].get("loop_version") != 3 or not r["summary"]:
-        continue
-    for e in (e for e in r["events"] if e["type"] == "pas"):
-        print(f"{r['config']['name']:20} pas {e['pas']} ({e['qid']}) | val {e.get('val', '-')} | {e['décision']} | {', '.join(e.get('cibles_modifiées', []))}")
-        if e["décision"] == "aucune proposition":
-            print("    réponse de l'optimiseur (fin) :", e.get("réponse_optimiseur", "")[-300:].replace("\n", " "))
-
-# %% [cellule 183]
-import traceback
-with apply_candidate(_DIFFS["e68731077075"]):
-    try:
-        run_team(team, QUESTIONS[QIDS["q6"]]["question"])
-    except Exception:
-        traceback.print_exc()
-
-# %% [markdown 184] ### 04.4 Correctifs écrits après la correction du prof (**non exécutés**, faute de temps)
-
-# %% [cellule 185]
+# %% [cellule 187]
 # Human traceability: every answer given in the UI (feedback text, step selection, final choice) is logged with time, author, run and step
 HUMAN_AUTHOR = "Damien Phan"
 HUMAN_LOG_PATH = DRIVE_DIR / "j6_decisions_humaines.jsonl"
@@ -3134,28 +3136,4 @@ for name in ("S4-humain-feedback", "S5-humain-sélection"):
 print("Journal humain :", HUMAN_LOG_PATH.name)
 
 
-# %% [cellule 186]
-# Does S6 hold on test with sampled agents? Start and S6, 3 seeds x 3 test questions (cached, about 90 min)
-S6_CID = best_run("S6-auto-diagnostic")["summary"]["final"]["candidat"]
-rows = []
-for label, cid in [("départ", candidate_id({})), ("S6", S6_CID)]:
-    for seed in SAMPLED_SEEDS:
-        recs = evaluate_candidate(_DIFFS.get(cid, {}), SPLIT_QIDS["test"], mode="échantillonné", seed=seed).to_dict("records")
-        rows.append({"version": label, "graine": seed,
-                     "score équilibré": np.mean([score_of(r, "équilibré") for r in recs]),
-                     "couverture": np.mean([r["couverture"] for r in recs]),
-                     "précision": np.mean([r["précision citations"] for r in recs]),
-                     "échecs": sum(bool(r.get("erreur")) for r in recs)})
-seeds_test = pd.DataFrame(rows)
-display(seeds_test.round(3))
-gains = seeds_test.pivot(index="graine", columns="version", values="score équilibré").eval("S6 - départ")
-print(f"Gain de S6 par graine : {', '.join(f'{g:+.3f}' for g in gains)}")
-print(f"Gain moyen {gains.mean():+.3f} ± {gains.std():.3f} (bruit 0.080) ; S6 gagne sur {(gains > 0).sum()} graine(s) sur {len(gains)}")
-
-
-# %% [markdown 187] ### 04.3 Analyse (trame des 3 slides)
-
 # %% [markdown 188] ## Livrables
-
-# %% [cellule 189]
-
