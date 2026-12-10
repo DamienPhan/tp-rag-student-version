@@ -1,0 +1,8 @@
+description: Mini-projet RAG - la note cite-t-elle la source attendue ?
+prompts: ['{{sortie}}']
+providers: [echo]
+defaultTest:
+  assert:
+    - type: contains
+      value: '{{ref}}'
+tests: file://cases.csv

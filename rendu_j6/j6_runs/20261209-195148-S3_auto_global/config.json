@@ -1,0 +1,58 @@
+{
+  "name": "S3-auto-global",
+  "targets": [
+    "SUPERVISOR_SYSTEM",
+    "SPECIALIST_ARTICLES",
+    "SPECIALIST_BREVETS",
+    "SPECIALIST_BIBLIOGRAPHIE",
+    "WRITER_SYSTEM",
+    "BUDGET_MESSAGE",
+    "DOC_search_articles",
+    "DOC_list_articles",
+    "DOC_read_page",
+    "DOC_search_patents",
+    "DOC_list_patents",
+    "DOC_read_claims",
+    "DOC_search_references",
+    "DOC_most_cited",
+    "DOC_reference_stats",
+    "MAX_SPECIALIST_STEPS",
+    "MAX_DELEGATIONS",
+    "MAX_REVISIONS",
+    "MAX_CHECKS",
+    "normalize_citations"
+  ],
+  "scorer": "équilibré",
+  "feedback_blocks": [
+    "scores",
+    "faits manquants",
+    "sources manquantes",
+    "citations rejetées",
+    "pannes (MAST)",
+    "déroulé"
+  ],
+  "feedback_instruction": "",
+  "human_feedback": "jamais",
+  "human_feedback_steps": 2,
+  "human_feedback_threshold": 0.5,
+  "human_selection": "jamais",
+  "selection_top_k": 3,
+  "auto_accept": "si meilleur sur val",
+  "train_qids": [
+    "q1",
+    "q2",
+    "q3",
+    "q4"
+  ],
+  "val_qids": [
+    "q5",
+    "q7",
+    "q9"
+  ],
+  "steps": 3,
+  "memory_size": 0,
+  "optimizer_llm": "Qwen local",
+  "optimizer_max_tokens": 4096,
+  "measure_test": false,
+  "loop_version": 3
+}

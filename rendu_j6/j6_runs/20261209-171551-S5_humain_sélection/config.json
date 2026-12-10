@@ -1,0 +1,37 @@
+{
+  "name": "S5-humain-sélection",
+  "targets": [
+    "SUPERVISOR_SYSTEM",
+    "WRITER_SYSTEM"
+  ],
+  "scorer": "équilibré",
+  "feedback_blocks": [
+    "scores",
+    "faits manquants",
+    "sources manquantes",
+    "citations rejetées"
+  ],
+  "feedback_instruction": "",
+  "human_feedback": "jamais",
+  "human_feedback_steps": 2,
+  "human_feedback_threshold": 0.5,
+  "human_selection": "à chaque pas",
+  "selection_top_k": 3,
+  "auto_accept": "si meilleur sur val",
+  "train_qids": [
+    "q1",
+    "q2",
+    "q3",
+    "q4"
+  ],
+  "val_qids": [
+    "q5",
+    "q7",
+    "q9"
+  ],
+  "steps": 3,
+  "memory_size": 0,
+  "optimizer_llm": "Qwen local",
+  "optimizer_max_tokens": 4096,
+  "measure_test": false
+}

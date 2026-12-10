@@ -1,0 +1,39 @@
+{
+  "name": "S6-auto-diagnostic",
+  "targets": [
+    "WRITER_SYSTEM",
+    "SPECIALIST_ARTICLES",
+    "SPECIALIST_BREVETS",
+    "SPECIALIST_BIBLIOGRAPHIE",
+    "normalize_citations"
+  ],
+  "scorer": "équilibré",
+  "feedback_blocks": [
+    "scores",
+    "faits manquants",
+    "citations rejetées",
+    "diagnostic (LLM)"
+  ],
+  "feedback_instruction": "La plupart des citations fausses désignent une source introuvable : gabarit recopié (<numéro>), numéro de rapport, « non trouvé » ou clé inventée. Chaque citation doit reprendre un identifiant exact renvoyé par un outil.",
+  "human_feedback": "jamais",
+  "human_feedback_steps": 2,
+  "human_feedback_threshold": 0.5,
+  "human_selection": "jamais",
+  "selection_top_k": 3,
+  "auto_accept": "si meilleur sur val",
+  "train_qids": [
+    "q1",
+    "q2",
+    "q3",
+    "q4"
+  ],
+  "val_qids": [
+    "q5",
+    "q7",
+    "q9"
+  ],
+  "steps": 3,
+  "memory_size": 0,
+  "optimizer_llm": "Qwen local",
+  "measure_test": false
+}

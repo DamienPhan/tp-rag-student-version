@@ -1,58 +1,49 @@
-# Mini-projet : une équipe d'agents de veille scientifique
+# Mini-projet RAG agentique · J5 Promptfoo · J6 Optimisation
 
-Le TP construit **un** agent. Le mini-projet en fait une **équipe** : plusieurs agents spécialisés qui se répartissent le travail, se transmettent des résultats et se contrôlent mutuellement. La question centrale : **une équipe d'agents fait-elle mieux qu'un agent unique, et à quel coût ?**
+Damien Phan, M2 Informatique, Université de Toulon. Cours « Données et Recherche d'Information ».
 
-Projet **individuel**. Date de rendu communiquée en cours. Point de départ : le notebook [mini-projet.ipynb](https://github.com/DamienPhan/tp-rag-student-version/blob/main/mini-projet.ipynb), qui fournit les corpus indexés, les outils des spécialistes et les outils d'évaluation. Rien d'autre à installer : tout tourne sur Colab (T4), avec les modèles du TP.
+[![Ouvrir dans Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/damienphan/tp-rag-student-version/blob/main/mini-projet.ipynb)
 
-## Le but
+Tout le travail est dans **`mini-projet.ipynb`**, en trois parties : le mini-projet (équipe d'agents de veille), la réévaluation Promptfoo (J5),
+puis l'optimisation de l'équipe avec OpenTrace, en full auto ou avec un humain (J6). Le sujet d'origine est dans [`docs/sujet_mini_projet.md`](docs/sujet_mini_projet.md).
 
-À partir d'une question de recherche ouverte, l'équipe produit une **note de synthèse d'une page**, dont chaque affirmation est citée. Par exemple : *« Le corpus contient-il à la fois un article et un brevet sur la mesure de la pression dans le corps humain ? Comparez ce qu'ils mesurent et comment. »*
+## Où trouver chaque livrable
 
-Trois corpus, de natures différentes :
-- `data/arxiv` : les 10 synthèses scientifiques du TP ;
-- `data/patents` : 25 brevets européens (description et revendications) ;
-- `data/latex` : les bibliographies de 9 de ces synthèses, avec le nombre de citations de chaque référence.
+| Livrable | Fichier |
+|---|---|
+| **Partie 1 · Mini-projet** : rapport, trace commentée, tableaux | [`rendu_mini_projet/rapport.pdf`](rendu_mini_projet/rapport.pdf), [`trace_commentee.md`](rendu_mini_projet/trace_commentee.md), [`resultats_rapport.md`](rendu_mini_projet/resultats_rapport.md) |
+| **Partie 2 · J5 Promptfoo** : configuration, cas, résultats, avis humain | [`rendu_mini_projet/promptfoo/`](rendu_mini_projet/promptfoo/) |
+| **J6 · Code & diff avec le code initial** | [`rendu_j6/code/`](rendu_j6/code/) : code du TP, code rendu, diff unifié, résumé par partie |
+| **J6 · Notebook résultats** | [`mini-projet.ipynb`](mini-projet.ipynb), parties 00 à 04 |
+| **J6 · `results.json`** (configuration réelle de chaque run, 21 runs avec leurs événements, benchmark, test, feedbacks humains) | [`rendu_j6/results.json`](rendu_j6/results.json) |
+| **J6 · Benchmark analysé en 3 slides** | [`rendu_j6/slides_J6_benchmark.pdf`](rendu_j6/slides_J6_benchmark.pdf) |
+| **J6 · Vidéo de l'UI** | rendue séparément |
+| **J6 · Traçabilité humaine** | [`rendu_j6/journal_humain.md`](rendu_j6/journal_humain.md), [`j6_feedback_humain.jsonl`](rendu_j6/j6_feedback_humain.jsonl), [`j6_runs/`](rendu_j6/j6_runs/) (config, événements horodatés et résumé de chaque run) |
 
-## L'équipe (minimum imposé)
+## J6 en bref
 
-| Agent | Rôle | Outils |
-|---|---|---|
-| Superviseur | Décompose la question, répartit le travail, décide quand c'est fini | Aucun outil de recherche : il délègue |
-| Spécialiste articles | Répond aux sous-questions sur les synthèses | `search_articles`, `list_articles`, `read_page` |
-| Spécialiste brevets | Répond aux sous-questions sur les brevets | `search_patents`, `list_patents`, `read_claims` |
-| Spécialiste bibliographie | Références, auteurs, citations | `search_references`, `most_cited`, `reference_stats` |
-| Rédacteur | Écrit la note, une citation par affirmation | Aucun : il ne voit que ce que les spécialistes ont rapporté |
-| Relecteur | Vérifie les citations et renvoie au travail si besoin (une fois au plus) | Lecture des sources |
+- **Protocole** : 6 stratégies OpenTrace (OptoPrime, optimiseur Qwen 3.5 4B local) ; entraînement q1–q4, validation q5/q7/q9, test q6/q8/q10
+  mesuré une fois ; bruit mesuré sur 3 runs échantillonnés : **0.080**.
+- **Résultats** : 20 propositions évaluées sur val, 15 sous le départ (0.565), 3 au-dessus du bruit, toutes au premier essai ;
+  aucune ne se reproduit aux relances (v2, v3). Combiner S1 et S6 fait pire que le départ (0.459).
+- **Test** : S1 +0.013 ; **S6 +0.108** (précision des citations 0.345 → 0.533). Un seul run glouton sur 3 questions (1,35 fois le bruit) :
+  **signal à confirmer**, pas une preuve.
+- **Limite principale** : l'optimiseur de 4B ne propose rien dans 19 pas sur 27 dès qu'il a 4 cibles ou plus.
+- **Humain** : la sélection (S5) refuse les mêmes propositions que la règle automatique, mais repère la cause (réponse de q2 recopiée dans un prompt).
 
-Un seul LLM joue tous les rôles. Qu'est-ce qui en fait plusieurs agents ? Vous devrez répondre à cette question dans le rapport.
+## Limites connues
 
-## Ce qui est attendu
+- **S4 n'a pas été testée** : la seule demande de feedback humain a reçu une réponse vide. Les feedbacks écrits viennent des runs de
+  démonstration de la vidéo, arrêtés avant d'être évalués (voir `journal_humain.md`).
+- Le feedback donné à l'optimiseur contenait les faits attendus ; seul un filtre a posteriori bloquait leur recopie.
+- Le seuil de bruit n'était appliqué qu'à la lecture des résultats, pas à l'acceptation des propositions.
+- La première mesure sur test a tourné pendant la relance v3 (échec, puis relancée seule).
+- La relecture humaine des 15 verdicts du juge (partie 1) n'a pas été faite.
+- Les correctifs (traçabilité de chaque réponse humaine, feedback sans la réponse attendue, test de S6 sur 3 graines) sont écrits en 04.4
+  du notebook, **mais pas exécutés**.
 
-1. **Une référence** : l'agent unique du TP, avec les neuf outils réunis, sur les mêmes questions et avec un budget comparable.
-2. **Votre équipe**, dans l'architecture de votre choix : superviseur dynamique, chaîne fixe (planifier, chercher, rédiger, relire), ou débat entre deux rédacteurs départagés par le relecteur. Justifiez ce choix.
-3. **Une variante**, au choix : une seconde architecture parmi les trois, **ou** un autre format de transmission (extraits bruts, résumé, faits structurés en Pydantic avec leur citation), en mesurant ce qui se perd.
-4. **Une ablation du relecteur** : combien de citations fausses restent sans lui ?
-5. **Les pannes** : documenter, trace à l'appui, au moins deux échecs de coordination (boucle, tâche déléguée deux fois, agent qui sort de son rôle, information perdue dans une transmission...) et les classer avec la taxonomie MAST de [Cemri et al., *Why Do Multi-Agent LLM Systems Fail?*](https://arxiv.org/abs/2503.13657) (NeurIPS 2025).
+## Reproduire
 
-## L'évaluation
-
-Vous écrivez **8 à 10 questions** qui obligent à croiser les corpus, avec les sources attendues et les faits qu'une bonne note doit contenir, vérifiés dans les documents (trois exemples sont dans le notebook). Pour chaque système :
-- **précision des citations** (`citation_precision`) : la source citée appuie-t-elle la phrase ?
-- **couverture** (`fact_coverage`) : part des faits attendus présents dans la note ;
-- **rappel des sources** : part des sources attendues consultées ;
-- **coût par rôle** (`usage_summary`) : appels au LLM, tokens, secondes.
-
-Le juge est le même modèle que les agents : relisez une partie de ses verdicts à la main et dites ce que vaut la mesure.
-
-## Livrables
-
-| Livrable | Fichier | Contenu |
-|---|---|---|
-| Notebook, exécutable sur Colab de bout en bout | [mini-projet.ipynb](./mini-projet.ipynb) | Agent unique (référence, 9 outils), équipe à superviseur dynamique, variante en chaîne fixe (`Send` de LangGraph), ablation du relecteur, 10 questions aux faits vérifiés, protocole d'évaluation avec reprise (résultats sur Google Drive), détection des pannes MAST, export de la trace commentée et des tableaux du rapport |
-| Trace commentée d'une exécution complète | [trace_commentee.md](./trace_commentee.md) | Les 14 étapes d'une exécution de l'équipe sur Q1 : qui a fait quoi, avec quels outils, ce qu'il a produit, avec un commentaire à chaque étape, puis la note finale et le bilan |
-| Rapport de 4 pages | [rapport.pdf](./rapport.pdf) | Architecture et choix, résultats chiffrés, analyse des pannes (taxonomie MAST), limites |
-
-**Pour reproduire** : ouvrir `mini-projet.ipynb` dans Colab (GPU T4) et tout exécuter. Les cellules de la partie 5.3 écrivent :
-- `resultats_mini_projet.jsonl` : une ligne par couple (système, question), sur Google Drive ;
-- `trace_commentee.md` : la trace commentée ;
-- `resultats_rapport.md` : les tableaux du rapport.
+Colab avec un GPU T4. Exécuter le notebook dans l'ordre ; les résultats sont mis en cache dans le dossier Drive `MyDrive/mini-projet`,
+donc une cellule déjà calculée est relue au lieu d'être relancée. Une clé OpenRouter (secret Colab `OPENROUTER_API_KEY`) est facultative :
+sans elle, l'optimiseur est le Qwen local.
